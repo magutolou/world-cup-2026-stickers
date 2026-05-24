@@ -23,6 +23,18 @@ export default function HistoryDrawer({ open, onClose }: Props) {
   const { auth } = useAuth()
   const [entries, setEntries] = useState<StickerHistory[]>([])
   const [loading, setLoading] = useState(false)
+  const [deleting, setDeleting] = useState<Set<string>>(new Set())
+
+  async function deleteEntry(id: string) {
+    setDeleting((prev) => new Set(prev).add(id))
+    const { error } = await supabase.from('sticker_history').delete().eq('id', id)
+    if (error) {
+      setDeleting((prev) => { const n = new Set(prev); n.delete(id); return n })
+      return
+    }
+    setEntries((prev) => prev.filter((e) => e.id !== id))
+    setDeleting((prev) => { const n = new Set(prev); n.delete(id); return n })
+  }
 
   useEffect(() => {
     if (!open || !auth) return
@@ -93,6 +105,16 @@ export default function HistoryDrawer({ open, onClose }: Props) {
                       </p>
                       <p className="text-xs text-gray-400 dark:text-[#555] mt-0.5">{timeAgo(e.created_at)}</p>
                     </div>
+                    <button
+                      onClick={() => deleteEntry(e.id)}
+                      disabled={deleting.has(e.id)}
+                      className="shrink-0 text-gray-300 dark:text-[#444] hover:text-red-400 dark:hover:text-red-400 transition-colors p-1 -mr-1 disabled:opacity-40"
+                    >
+                      {deleting.has(e.id)
+                        ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                        : <i className="ti ti-x text-base leading-none block" />
+                      }
+                    </button>
                   </li>
                 )
               })}
