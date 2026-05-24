@@ -79,9 +79,10 @@ export default function Album() {
     if (!auth) return
 
     async function load() {
-      const [teamsRes, stickersRes, collectionRes] = await Promise.all([
+      const [teamsRes, stickers1, stickers2, collectionRes] = await Promise.all([
         supabase.from('teams').select('*'),
-        supabase.from('stickers').select('id, team_id').limit(2000),
+        supabase.from('stickers').select('id, team_id').range(0, 999),
+        supabase.from('stickers').select('id, team_id').range(1000, 1999),
         supabase
           .from('collection_stickers')
           .select('sticker_id, quantity_me, quantity_brother')
@@ -90,8 +91,10 @@ export default function Album() {
 
       if (!teamsRes.data) return
 
+      const allStickers = [...(stickers1.data || []), ...(stickers2.data || [])]
+
       const byTeam: Record<string, string[]> = {}
-      for (const s of stickersRes.data || []) {
+      for (const s of allStickers) {
         if (!byTeam[s.team_id]) byTeam[s.team_id] = []
         byTeam[s.team_id].push(s.id)
       }

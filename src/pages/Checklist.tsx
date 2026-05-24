@@ -89,8 +89,9 @@ export default function Checklist() {
   useEffect(() => {
     if (!auth) return
     async function load() {
-      const [{ data: sData }, { data: csData }, { data: tData }] = await Promise.all([
-        supabase.from('stickers').select('id, player_name, team_id, teams(name, group)').limit(2000),
+      const [s1, s2, { data: csData }, { data: tData }] = await Promise.all([
+        supabase.from('stickers').select('id, player_name, team_id, teams(name, group)').range(0, 999),
+        supabase.from('stickers').select('id, player_name, team_id, teams(name, group)').range(1000, 1999),
         supabase
           .from('collection_stickers')
           .select('sticker_id, quantity_me, quantity_brother')
@@ -98,7 +99,8 @@ export default function Checklist() {
         supabase.from('teams').select('id, group'),
       ])
 
-      if (sData) {
+      const sData = [...(s1.data || []), ...(s2.data || [])]
+      if (sData.length) {
         setAllStickers(
           (sData as any[]).map((s) => ({
             id: s.id,
