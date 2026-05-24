@@ -5,7 +5,7 @@ import { calcExtras } from '../lib/extras'
 import { insertHistory } from '../lib/history'
 import HistoryDrawer from '../components/HistoryDrawer'
 
-type Tab = 'missing' | 'duplicates'
+type Tab = 'missing' | 'duplicates' | 'add'
 
 interface StickerRow {
   id: string
@@ -162,6 +162,9 @@ export default function Checklist() {
         return !cs || (cs.quantity_me === 0 && cs.quantity_brother === 0)
       })
     }
+    if (tab === 'add') {
+      return allStickers
+    }
     return allStickers.filter((s) => {
       const cs = csMap.get(s.id)
       if (!cs) return false
@@ -281,6 +284,25 @@ export default function Checklist() {
       })
       dismissChip(s.id)
       showToast(`${s.id} registrada para ${profileName}`)
+    } else if (tab === 'add') {
+      const qMe = (cs?.quantity_me ?? 0) + (auth?.role === 'owner' ? 1 : 0)
+      const qBro = (cs?.quantity_brother ?? 0) + (auth?.role === 'partner' ? 1 : 0)
+      const { error } = await supabase
+        .from('collection_stickers')
+        .upsert(
+          { collection_id: auth!.collectionId, sticker_id: s.id, quantity_me: qMe, quantity_brother: qBro },
+          { onConflict: 'collection_id,sticker_id' }
+        )
+      if (error) { showToast('Erro ao salvar. Tente novamente.'); return }
+      setCsMap((prev) => new Map(prev).set(s.id, { sticker_id: s.id, quantity_me: qMe, quantity_brother: qBro }))
+      insertHistory({
+        collectionId: auth!.collectionId,
+        stickerCode: s.id,
+        stickerName: s.player_name,
+        action: 'added',
+        actor: auth?.role === 'owner' ? 'me' : 'brother',
+      })
+      showToast(`${s.id} +1 repetida`)
     } else {
       const qMe = Math.max(0, (cs?.quantity_me ?? 0) - (auth?.role === 'owner' ? 1 : 0))
       const qBro = Math.max(0, (cs?.quantity_brother ?? 0) - (auth?.role === 'partner' ? 1 : 0))
@@ -335,7 +357,9 @@ export default function Checklist() {
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-white text-xl font-bold">Checklist</h1>
-              <p className="text-green-300 text-sm">Toque para registrar figurinha obtida</p>
+              <p className="text-green-300 text-sm">
+                {tab === 'add' ? 'Toque para adicionar repetida (+1)' : 'Toque para registrar figurinha obtida'}
+              </p>
             </div>
             <div className="flex items-center gap-2 mt-1">
               <button onClick={() => setHistoryOpen(true)} className="text-white/70 hover:text-white flex items-center">
@@ -354,23 +378,45 @@ export default function Checklist() {
         )}
       </div>
 
-      <div className="flex gap-2 px-4 pt-3 pb-2">
-        <button
-          onClick={() => switchTab('missing')}
-          className={`flex-1 py-2 rounded-full text-sm font-medium ${
-            tab === 'missing' ? 'bg-green-700 text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
-          }`}
-        >
-          Faltando
-        </button>
-        <button
-          onClick={() => switchTab('duplicates')}
-          className={`flex-1 py-2 rounded-full text-sm font-medium ${
-            tab === 'duplicates' ? 'bg-green-700 text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
-          }`}
-        >
-          Repetidas
-        </button>
+      <div className="px-4 pt-3 pb-2 space-y-2">
+        <div className="flex gap-2">
+          <button
+            onClick={() => switchTab('missing')}
+            className={`flex-1 py-2 rounded-full text-sm font-medium ${
+              tab === 'missing' ? 'bg-green-700 text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
+            }`}
+          >
+            Faltando
+          </button>
+          <button
+            onClick={() => { if (tab === 'missing') switchTab('duplicates') }}
+            className={`flex-1 py-2 rounded-full text-sm font-medium ${
+              tab !== 'missing' ? 'bg-green-700 text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
+            }`}
+          >
+            Repetidas
+          </button>
+        </div>
+        {tab !== 'missing' && (
+          <div className="flex gap-2">
+            <button
+              onClick={() => switchTab('duplicates')}
+              className={`flex-1 py-1.5 rounded-full text-xs font-medium ${
+                tab === 'duplicates' ? 'bg-orange-500 text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
+              }`}
+            >
+              Trocar
+            </button>
+            <button
+              onClick={() => switchTab('add')}
+              className={`flex-1 py-1.5 rounded-full text-xs font-medium ${
+                tab === 'add' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
+              }`}
+            >
+              Adicionar
+            </button>
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -393,6 +439,8 @@ export default function Checklist() {
                 ? 'Nenhuma figurinha encontrada'
                 : tab === 'missing'
                 ? 'Nenhuma figurinha faltando!'
+                : tab === 'add'
+                ? 'Nenhuma figurinha no álbum'
                 : 'Nenhuma repetida ainda'}
             </p>
           ) : (
@@ -448,10 +496,15 @@ export default function Checklist() {
                               {teamStickers.map((s) => {
                                 const fading = fadingOut.has(s.id)
                                 const extras = (() => {
-                                  if (tab !== 'duplicates') return 0
                                   const cs = csMap.get(s.id)
-                                  const { extrasMe, extrasBro } = calcExtras(cs?.quantity_me ?? 0, cs?.quantity_brother ?? 0)
-                                  return auth?.role === 'owner' ? extrasMe : extrasBro
+                                  if (tab === 'duplicates') {
+                                    const { extrasMe, extrasBro } = calcExtras(cs?.quantity_me ?? 0, cs?.quantity_brother ?? 0)
+                                    return auth?.role === 'owner' ? extrasMe : extrasBro
+                                  }
+                                  if (tab === 'add') {
+                                    return auth?.role === 'owner' ? (cs?.quantity_me ?? 0) : (cs?.quantity_brother ?? 0)
+                                  }
+                                  return 0
                                 })()
                                 return (
                                   <button
@@ -475,6 +528,11 @@ export default function Checklist() {
                                         {extras}
                                       </span>
                                     )}
+                                    {tab === 'add' && extras > 0 && (
+                                      <span className="absolute -top-1.5 -right-1.5 bg-blue-500 text-white text-[9px] font-bold rounded-full min-w-[16px] h-4 flex items-center justify-center px-0.5 leading-none pointer-events-none">
+                                        {extras}
+                                      </span>
+                                    )}
                                   </button>
                                 )
                               })}
@@ -482,7 +540,9 @@ export default function Checklist() {
                           </div>
                         ))}
                         <p className="text-xs text-gray-400 dark:text-[#555] mt-1">
-                          Registrado como {profileName} automaticamente
+                          {tab === 'add'
+                            ? `Toque para adicionar +1 para ${profileName}`
+                            : `Registrado como ${profileName} automaticamente`}
                         </p>
                       </div>
                     )}
