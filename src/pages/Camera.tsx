@@ -18,9 +18,9 @@ interface ConfirmSticker extends SessionSticker {
 }
 
 const INTRO_STEPS = [
-  'Aponte a câmera para o código no verso da figurinha (ex: BRA-7)',
-  'Aperte Escanear — o app lê o código e adiciona à sessão',
-  'Repita pra cada figurinha, depois toque em Encerrar',
+  'Aponte a câmera para o verso da figurinha inteira',
+  'Aperte Escanear — o app encontra e lê o código automaticamente',
+  'Repita para cada figurinha, depois toque em Encerrar',
   'Confirme a lista antes de salvar no álbum',
 ]
 
@@ -37,6 +37,11 @@ export default function Camera() {
   const [workerReady, setWorkerReady] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [debug, setDebug] = useState<{
+    cropUrl: string | null
+    rawText: string | null
+    matchResult: string | null
+  }>({ cropUrl: null, rawText: null, matchResult: null })
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -70,8 +75,7 @@ export default function Camera() {
     createWorker('eng').then(async worker => {
       if (!active) { worker.terminate(); return }
       await worker.setParameters({
-        tessedit_pageseg_mode: PSM.SINGLE_LINE,
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789',
+        tessedit_pageseg_mode: PSM.AUTO,
       })
       workerRef.current = worker
       setWorkerReady(true)
@@ -107,7 +111,7 @@ export default function Camera() {
     setCameraError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
+        video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
       })
       streamRef.current = stream
     } catch {
@@ -121,37 +125,47 @@ export default function Camera() {
     setOcring(true)
 
     const video = videoRef.current
-    const canvas = canvasRef.current
-    const fullW = video.videoWidth || 640
-    const fullH = video.videoHeight || 480
-    canvas.width = fullW
-    canvas.height = fullH
-    canvas.getContext('2d')!.drawImage(video, 0, 0)
+    const vW = video.videoWidth || 640
+    const vH = video.videoHeight || 480
 
-    // Recorta os 35% direitos × 25% superiores (onde fica o badge do código)
-    const cropW = Math.floor(fullW * 0.35)
-    const cropH = Math.floor(fullH * 0.25)
-    const cropX = fullW - cropW
+    // Captura o frame nativo completo e escala para 1200px
+    const targetW = 1200
+    const targetH = Math.round(vH / vW * targetW)
     const crop = document.createElement('canvas')
-    crop.width = cropW
-    crop.height = cropH
-    const cropCtx = crop.getContext('2d')!
-    cropCtx.drawImage(canvas, cropX, 0, cropW, cropH, 0, 0, cropW, cropH)
+    crop.width = targetW
+    crop.height = targetH
+    // Captura frame completo primeiro
+    const full = document.createElement('canvas')
+    full.width = targetW
+    full.height = targetH
+    full.getContext('2d')!.drawImage(video, 0, 0, targetW, targetH)
 
-    // Inverte cores: texto branco sobre fundo escuro → texto escuro sobre fundo claro
-    const imageData = cropCtx.getImageData(0, 0, cropW, cropH)
-    const d = imageData.data
-    for (let i = 0; i < d.length; i += 4) {
-      d[i] = 255 - d[i]
-      d[i + 1] = 255 - d[i + 1]
-      d[i + 2] = 255 - d[i + 2]
-    }
-    cropCtx.putImageData(imageData, 0, 0)
+    // Recorta top-right 45%×45% (onde o badge sempre está) e amplia 3×
+    const bx = Math.floor(targetW * 0.55)
+    const by = 0
+    const bw = Math.floor(targetW * 0.45)
+    const bh = Math.floor(targetH * 0.45)
+    const ctx = crop.getContext('2d')!
+    crop.width = bw * 3
+    crop.height = bh * 3
+    ctx.drawImage(full, bx, by, bw, bh, 0, 0, bw * 3, bh * 3)
+
+    const cropUrl = crop.toDataURL()
+
+    // Debug: mostra o recorte que será enviado ao Tesseract
+    setDebug(d => ({ ...d, cropUrl, rawText: `sensor: ${vW}×${vH}`, matchResult: null }))
 
     try {
-      const { data: { text } } = await workerRef.current.recognize(crop)
+      const { data: { text } } = await workerRef.current.recognize(cropUrl)
+      const rawText = text.trim()
       // Padrão real: "AUT 20", "SEN 13" (espaço, não hífen)
-      const match = text.match(/[A-Z]{2,3}\s\d{1,2}/)
+      const match = rawText.match(/[A-Z]{2,3}\s\d{1,2}/)
+
+      setDebug(d => ({
+        ...d,
+        rawText: `sensor: ${vW}×${vH} | ${rawText || '(vazio)'}`,
+        matchResult: match ? `✓ "${match[0]}"` : '✗ sem match',
+      }))
 
       if (!match) {
         showToast('Nenhum código encontrado, tente novamente')
@@ -168,6 +182,7 @@ export default function Camera() {
         }
       }
     } catch {
+      setDebug(d => ({ ...d, rawText: 'ERRO ao processar', matchResult: null }))
       showToast('Erro ao processar imagem')
     }
 
@@ -298,7 +313,7 @@ export default function Camera() {
     <div className="flex flex-col">
       <div className="bg-green-800 px-4 pt-10 pb-4">
         <h1 className="text-white text-xl font-bold">Câmera</h1>
-        <p className="text-green-300 text-sm">Aponte pro código da figurinha</p>
+        <p className="text-green-300 text-sm">Aponte para o verso da figurinha</p>
       </div>
 
       {cameraError ? (
@@ -320,11 +335,13 @@ export default function Camera() {
             muted
             className="w-full h-full object-cover"
           />
-          {/* Marcadores de canto */}
           <div className="absolute top-3 left-3 w-8 h-8 border-t-[3px] border-l-[3px] border-white rounded-tl-sm" />
           <div className="absolute top-3 right-3 w-8 h-8 border-t-[3px] border-r-[3px] border-white rounded-tr-sm" />
           <div className="absolute bottom-3 left-3 w-8 h-8 border-b-[3px] border-l-[3px] border-white rounded-bl-sm" />
           <div className="absolute bottom-3 right-3 w-8 h-8 border-b-[3px] border-r-[3px] border-white rounded-br-sm" />
+          <p className="absolute bottom-2 left-0 right-0 text-center text-xs text-white/70">
+            Aponte para o verso da figurinha inteira
+          </p>
         </div>
       )}
 
@@ -358,6 +375,32 @@ export default function Camera() {
         >
           Encerrar sessão
         </button>
+
+        {/* Painel de debug temporário */}
+        {(debug.cropUrl || debug.rawText) && (
+          <div className="mt-2 p-3 bg-gray-100 dark:bg-[#1a1a1a] rounded-xl text-xs space-y-2 font-mono">
+            <p className="font-bold text-gray-700 dark:text-gray-300">🔍 Debug OCR</p>
+            {debug.cropUrl && (
+              <div>
+                <p className="text-gray-500 dark:text-[#888] mb-1">Recorte enviado ao Tesseract:</p>
+                <img src={debug.cropUrl} className="w-full border border-gray-300 dark:border-[#444] rounded" />
+              </div>
+            )}
+            {debug.rawText !== null && (
+              <div>
+                <p className="text-gray-500 dark:text-[#888]">Texto bruto lido:</p>
+                <p className="bg-white dark:bg-[#222] border border-gray-200 dark:border-[#333] rounded px-2 py-1 break-all text-gray-900 dark:text-gray-100">
+                  {debug.rawText}
+                </p>
+              </div>
+            )}
+            {debug.matchResult !== null && (
+              <p className={debug.matchResult.startsWith('✓') ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}>
+                Regex: {debug.matchResult}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
