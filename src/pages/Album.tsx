@@ -81,7 +81,7 @@ export default function Album() {
     async function load() {
       const [teamsRes, stickersRes, collectionRes] = await Promise.all([
         supabase.from('teams').select('*'),
-        supabase.from('stickers').select('id, team_id'),
+        supabase.from('stickers').select('id, team_id').limit(2000),
         supabase
           .from('collection_stickers')
           .select('sticker_id, quantity_me, quantity_brother')

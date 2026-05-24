@@ -5,7 +5,7 @@ import { useAuth } from '../App'
 import { calcExtras } from '../lib/extras'
 import HistoryDrawer from '../components/HistoryDrawer'
 
-const TOTAL_STICKERS = 980
+const TOTAL_STICKERS = 1028
 
 interface Stats {
   collected: number

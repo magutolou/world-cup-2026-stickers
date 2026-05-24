@@ -90,7 +90,7 @@ export default function Checklist() {
     if (!auth) return
     async function load() {
       const [{ data: sData }, { data: csData }, { data: tData }] = await Promise.all([
-        supabase.from('stickers').select('id, player_name, team_id, teams(name, group)'),
+        supabase.from('stickers').select('id, player_name, team_id, teams(name, group)').limit(2000),
         supabase
           .from('collection_stickers')
           .select('sticker_id, quantity_me, quantity_brother')
