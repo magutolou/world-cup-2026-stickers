@@ -480,6 +480,16 @@ export default function Checklist() {
         )}
       </div>
 
+      {tab !== 'missing' && (
+        <div className="flex justify-center pb-1">
+          <span className="text-xs text-gray-400 dark:text-[#666] bg-gray-100 dark:bg-[#2a2a2a] px-3 py-1 rounded-full">
+            {tab === 'add'
+              ? 'Repetidas do álbum completo'
+              : `Suas repetidas · ${profileName}`}
+          </span>
+        </div>
+      )}
+
       {loading ? (
         <div className="flex items-center justify-center h-40">
           <div className="w-6 h-6 border-4 border-green-600 border-t-transparent rounded-full animate-spin" />
