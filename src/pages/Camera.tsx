@@ -293,7 +293,7 @@ export default function Camera() {
 
         <div className="w-full bg-yellow-50 dark:bg-[#2a2200] border border-yellow-200 dark:border-[#4a3a00] rounded-xl p-3">
           <p className="text-sm text-yellow-800 dark:text-[#f0c040]">
-            💡 Boa iluminação ajuda bastante. O código fica no verso da figurinha, abaixo do nome.
+            💡 Boa iluminação ajuda bastante. O código fica no verso da figurinha, no canto superior direito.
           </p>
         </div>
 

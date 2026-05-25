@@ -173,8 +173,7 @@ export default function Checklist() {
     return allStickers.filter((s) => {
       const cs = csMap.get(s.id)
       if (!cs) return false
-      const { extrasMe, extrasBro } = calcExtras(cs.quantity_me, cs.quantity_brother)
-      return auth?.role === 'owner' ? extrasMe > 0 : extrasBro > 0
+      return auth?.role === 'owner' ? cs.quantity_me > 1 : cs.quantity_brother > 1
     })
   }, [allStickers, csMap, tab, auth])
 
@@ -569,8 +568,9 @@ export default function Checklist() {
                                 const extras = (() => {
                                   const cs = csMap.get(s.id)
                                   if (tab === 'duplicates') {
-                                    const { extrasMe, extrasBro } = calcExtras(cs?.quantity_me ?? 0, cs?.quantity_brother ?? 0)
-                                    return auth?.role === 'owner' ? extrasMe : extrasBro
+                                    return auth?.role === 'owner'
+                                      ? Math.max(0, (cs?.quantity_me ?? 0) - 1)
+                                      : Math.max(0, (cs?.quantity_brother ?? 0) - 1)
                                   }
                                   if (tab === 'add') {
                                     const { extrasMe, extrasBro } = calcExtras(cs?.quantity_me ?? 0, cs?.quantity_brother ?? 0)
