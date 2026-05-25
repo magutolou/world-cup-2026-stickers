@@ -77,6 +77,7 @@ export default function Checklist() {
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [undoing, setUndoing] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [fadingOut, setFadingOut] = useState<Set<string>>(new Set())
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
@@ -155,6 +156,7 @@ export default function Checklist() {
     return m
   }, [allStickers])
 
+
   const rawList = useMemo(() => {
     if (tab === 'missing') {
       return allStickers.filter((s) => {
@@ -163,7 +165,10 @@ export default function Checklist() {
       })
     }
     if (tab === 'add') {
-      return allStickers
+      return allStickers.filter((s) => {
+        const cs = csMap.get(s.id)
+        return cs && (cs.quantity_me + cs.quantity_brother) > 0
+      })
     }
     return allStickers.filter((s) => {
       const cs = csMap.get(s.id)
@@ -251,6 +256,56 @@ export default function Checklist() {
     setTimeout(() => setToast(null), 2500)
   }
 
+  async function handleUndo() {
+    if (!auth || undoing) return
+    setUndoing(true)
+
+    const { data: entries } = await supabase
+      .from('sticker_history')
+      .select('*')
+      .eq('collection_id', auth.collectionId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+
+    const entry = entries?.[0]
+    if (!entry) { setUndoing(false); showToast('Nenhuma ação para desfazer'); return }
+
+    const { data: csData } = await supabase
+      .from('collection_stickers')
+      .select('quantity_me, quantity_brother')
+      .eq('collection_id', auth.collectionId)
+      .eq('sticker_id', entry.sticker_code)
+      .single()
+
+    const currentMe = csData?.quantity_me ?? 0
+    const currentBro = csData?.quantity_brother ?? 0
+
+    const qMe = entry.actor === 'me'
+      ? (entry.action === 'added' ? Math.max(0, currentMe - 1) : currentMe + 1)
+      : currentMe
+    const qBro = entry.actor === 'brother'
+      ? (entry.action === 'added' ? Math.max(0, currentBro - 1) : currentBro + 1)
+      : currentBro
+
+    const { error: upsertError } = await supabase
+      .from('collection_stickers')
+      .upsert(
+        { collection_id: auth.collectionId, sticker_id: entry.sticker_code, quantity_me: qMe, quantity_brother: qBro },
+        { onConflict: 'collection_id,sticker_id' }
+      )
+
+    if (upsertError) { setUndoing(false); showToast('Erro ao desfazer. Tente novamente.'); return }
+
+    await supabase.from('sticker_history').delete().eq('id', entry.id)
+
+    setCsMap((prev) => new Map(prev).set(entry.sticker_code, { sticker_id: entry.sticker_code, quantity_me: qMe, quantity_brother: qBro }))
+
+    const actorName = entry.actor === 'me' ? 'Maguto' : 'Gabriel'
+    const actionText = entry.action === 'added' ? 'adicionou' : 'removeu'
+    setUndoing(false)
+    showToast(`Desfeito: ${actorName} ${actionText} ${entry.sticker_code}`)
+  }
+
   function dismissChip(id: string) {
     setFadingOut((prev) => new Set(prev).add(id))
     setTimeout(() => {
@@ -302,7 +357,7 @@ export default function Checklist() {
         action: 'added',
         actor: auth?.role === 'owner' ? 'me' : 'brother',
       })
-      showToast(`${s.id} +1 repetida`)
+      showToast(`${s.id} adicionada às repetidas`)
     } else {
       const qMe = Math.max(0, (cs?.quantity_me ?? 0) - (auth?.role === 'owner' ? 1 : 0))
       const qBro = Math.max(0, (cs?.quantity_brother ?? 0) - (auth?.role === 'partner' ? 1 : 0))
@@ -358,10 +413,16 @@ export default function Checklist() {
             <div>
               <h1 className="text-white text-xl font-bold">Checklist</h1>
               <p className="text-green-300 text-sm">
-                {tab === 'add' ? 'Toque para adicionar repetida (+1)' : 'Toque para registrar figurinha obtida'}
+                {tab === 'add' ? 'Toque para adicionar repetida (+1)' : tab === 'duplicates' ? 'Toque para remover repetida (-1)' : 'Toque para registrar figurinha obtida'}
               </p>
             </div>
             <div className="flex items-center gap-2 mt-1">
+              <button onClick={handleUndo} disabled={undoing} className="text-white/70 hover:text-white flex items-center disabled:opacity-40">
+                {undoing
+                  ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  : <i className="ti ti-arrow-back-up text-xl leading-none block" />
+                }
+              </button>
               <button onClick={() => setHistoryOpen(true)} className="text-white/70 hover:text-white flex items-center">
                 <i className="ti ti-clock text-xl leading-none block" />
               </button>
@@ -402,7 +463,7 @@ export default function Checklist() {
             <button
               onClick={() => switchTab('duplicates')}
               className={`flex-1 py-1.5 rounded-full text-xs font-medium ${
-                tab === 'duplicates' ? 'bg-orange-500 text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
+                tab === 'duplicates' ? 'bg-[#4A5C4E] text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
               }`}
             >
               Trocar
@@ -410,7 +471,7 @@ export default function Checklist() {
             <button
               onClick={() => switchTab('add')}
               className={`flex-1 py-1.5 rounded-full text-xs font-medium ${
-                tab === 'add' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
+                tab === 'add' ? 'bg-[#4A5C4E] text-white' : 'bg-white dark:bg-[#2a2a2a] text-[#555] dark:text-[#aaa] border border-[#d0ccc5] dark:border-[#444]'
               }`}
             >
               Adicionar
@@ -484,7 +545,7 @@ export default function Checklist() {
 
                     {isOpen && (
                       <div className="border-t border-gray-100 dark:border-[#2a2a2a] px-3 pb-3 pt-2 space-y-3">
-                        {Array.from(byTeam.entries()).map(([teamId, teamStickers]) => (
+                        {(teamsByGroup[group] ?? []).filter((tid) => byTeam.has(tid)).map((teamId) => { const teamStickers = byTeam.get(teamId)!; return (
                           <div key={teamId}>
                             <div className="flex items-center gap-1.5 mb-1.5">
                               <Flag teamId={teamId} />
@@ -502,7 +563,8 @@ export default function Checklist() {
                                     return auth?.role === 'owner' ? extrasMe : extrasBro
                                   }
                                   if (tab === 'add') {
-                                    return auth?.role === 'owner' ? (cs?.quantity_me ?? 0) : (cs?.quantity_brother ?? 0)
+                                    const { extrasMe, extrasBro } = calcExtras(cs?.quantity_me ?? 0, cs?.quantity_brother ?? 0)
+                                    return auth?.role === 'owner' ? extrasMe : extrasBro
                                   }
                                   return 0
                                 })()
@@ -538,7 +600,7 @@ export default function Checklist() {
                               })}
                             </div>
                           </div>
-                        ))}
+                        )})}
                         <p className="text-xs text-gray-400 dark:text-[#555] mt-1">
                           {tab === 'add'
                             ? `Toque para adicionar +1 para ${profileName}`

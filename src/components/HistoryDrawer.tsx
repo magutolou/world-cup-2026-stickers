@@ -23,17 +23,59 @@ export default function HistoryDrawer({ open, onClose }: Props) {
   const { auth } = useAuth()
   const [entries, setEntries] = useState<StickerHistory[]>([])
   const [loading, setLoading] = useState(false)
-  const [deleting, setDeleting] = useState<Set<string>>(new Set())
+  const [pendingId, setPendingId] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
 
-  async function deleteEntry(id: string) {
-    setDeleting((prev) => new Set(prev).add(id))
-    const { error } = await supabase.from('sticker_history').delete().eq('id', id)
-    if (error) {
-      setDeleting((prev) => { const n = new Set(prev); n.delete(id); return n })
+  function showToast(msg: string) {
+    setToast(msg)
+    setTimeout(() => setToast(null), 2500)
+  }
+
+  async function confirmDelete() {
+    if (!pendingId || !auth) return
+    const entry = entries.find((e) => e.id === pendingId)
+    if (!entry) return
+
+    setConfirming(true)
+
+    const { data: csData } = await supabase
+      .from('collection_stickers')
+      .select('quantity_me, quantity_brother')
+      .eq('collection_id', auth.collectionId)
+      .eq('sticker_id', entry.sticker_code)
+      .single()
+
+    const currentMe = csData?.quantity_me ?? 0
+    const currentBro = csData?.quantity_brother ?? 0
+
+    const qMe = entry.actor === 'me'
+      ? (entry.action === 'added' ? Math.max(0, currentMe - 1) : currentMe + 1)
+      : currentMe
+    const qBro = entry.actor === 'brother'
+      ? (entry.action === 'added' ? Math.max(0, currentBro - 1) : currentBro + 1)
+      : currentBro
+
+    const { error: upsertError } = await supabase
+      .from('collection_stickers')
+      .upsert(
+        { collection_id: auth.collectionId, sticker_id: entry.sticker_code, quantity_me: qMe, quantity_brother: qBro },
+        { onConflict: 'collection_id,sticker_id' }
+      )
+
+    if (upsertError) {
+      setConfirming(false)
+      setPendingId(null)
+      showToast('Erro ao reverter. Tente novamente.')
       return
     }
-    setEntries((prev) => prev.filter((e) => e.id !== id))
-    setDeleting((prev) => { const n = new Set(prev); n.delete(id); return n })
+
+    const { error: deleteError } = await supabase.from('sticker_history').delete().eq('id', pendingId)
+    setConfirming(false)
+    setPendingId(null)
+    if (deleteError) { showToast('Erro ao remover. Tente novamente.'); return }
+    setEntries((prev) => prev.filter((e) => e.id !== pendingId))
+    showToast('Ação revertida com sucesso')
   }
 
   useEffect(() => {
@@ -51,25 +93,30 @@ export default function HistoryDrawer({ open, onClose }: Props) {
       })
   }, [open, auth])
 
+  function handleClose() {
+    setPendingId(null)
+    onClose()
+  }
+
   return (
     <>
       <div
         className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 ${
           open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
-        onClick={onClose}
+        onClick={handleClose}
       />
 
       <div
-        className={`fixed bottom-0 left-1/2 -translate-x-1/2 z-50 w-full max-w-md bg-white dark:bg-[#1e1e1e] rounded-t-3xl transition-transform duration-300 ease-out ${
+        className={`fixed bottom-0 left-1/2 -translate-x-1/2 z-50 w-full max-w-md bg-white dark:bg-[#1e1e1e] rounded-t-3xl transition-transform duration-300 ease-out flex flex-col ${
           open ? 'translate-y-0' : 'translate-y-full'
         }`}
       >
-        <div className="w-12 h-1 bg-gray-300 dark:bg-[#333] rounded-full mx-auto mt-3" />
+        <div className="w-12 h-1 bg-gray-300 dark:bg-[#333] rounded-full mx-auto mt-3 shrink-0" />
 
-        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-[#2a2a2a]">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-[#2a2a2a] shrink-0">
           <h2 className="font-bold text-gray-800 dark:text-[#f0f0f0]">Histórico</h2>
-          <button onClick={onClose} className="text-gray-400 dark:text-[#555] p-1 -mr-1">
+          <button onClick={handleClose} className="text-gray-400 dark:text-[#555] p-1 -mr-1">
             <i className="ti ti-x text-lg leading-none" />
           </button>
         </div>
@@ -86,10 +133,16 @@ export default function HistoryDrawer({ open, onClose }: Props) {
               {entries.map((e) => {
                 const actorName = e.actor === 'me' ? 'Maguto' : 'Gabriel'
                 const actionText = e.action === 'added' ? 'adicionou' : 'removeu'
+                const isPending = pendingId === e.id
                 return (
-                  <li key={e.id} className="flex items-center gap-3 px-5 py-3">
+                  <li
+                    key={e.id}
+                    className={`flex items-center gap-3 px-5 py-3 transition-colors ${
+                      isPending ? 'bg-red-50 dark:bg-[#2a0a0a]' : ''
+                    }`}
+                  >
                     <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 ${
+                      className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold ${
                         e.actor === 'me' ? 'bg-orange-400' : 'bg-blue-400'
                       }`}
                     >
@@ -106,14 +159,14 @@ export default function HistoryDrawer({ open, onClose }: Props) {
                       <p className="text-xs text-gray-400 dark:text-[#555] mt-0.5">{timeAgo(e.created_at)}</p>
                     </div>
                     <button
-                      onClick={() => deleteEntry(e.id)}
-                      disabled={deleting.has(e.id)}
-                      className="shrink-0 text-gray-300 dark:text-[#444] hover:text-red-400 dark:hover:text-red-400 transition-colors p-1 -mr-1 disabled:opacity-40"
+                      onClick={() => setPendingId(isPending ? null : e.id)}
+                      className={`shrink-0 transition-colors p-1 -mr-1 ${
+                        isPending
+                          ? 'text-red-400'
+                          : 'text-gray-300 dark:text-[#444] hover:text-red-400 dark:hover:text-red-400'
+                      }`}
                     >
-                      {deleting.has(e.id)
-                        ? <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                        : <i className="ti ti-x text-base leading-none block" />
-                      }
+                      <i className="ti ti-x text-base leading-none block" />
                     </button>
                   </li>
                 )
@@ -121,7 +174,35 @@ export default function HistoryDrawer({ open, onClose }: Props) {
             </ul>
           )}
         </div>
+
+        {pendingId && (
+          <div className="shrink-0 border-t border-gray-100 dark:border-[#2a2a2a] px-5 py-4 flex items-center justify-between gap-3 bg-white dark:bg-[#1e1e1e]">
+            <p className="text-sm text-gray-700 dark:text-[#ccc] font-medium">Deseja reverter essa ação?</p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setPendingId(null)}
+                className="px-4 py-1.5 rounded-full text-sm font-medium bg-gray-100 dark:bg-[#2a2a2a] text-gray-600 dark:text-[#aaa] hover:bg-gray-200 dark:hover:bg-[#333]"
+              >
+                Não
+              </button>
+              <button
+                onClick={confirmDelete}
+                disabled={confirming}
+                className="px-4 py-1.5 rounded-full text-sm font-medium bg-red-500 text-white hover:bg-red-600 disabled:opacity-60 flex items-center gap-1.5"
+              >
+                {confirming && <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
+                Sim
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-60 bg-gray-900 text-white text-sm px-4 py-2 rounded-full shadow-lg whitespace-nowrap">
+          {toast}
+        </div>
+      )}
     </>
   )
 }
