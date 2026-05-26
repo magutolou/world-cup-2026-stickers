@@ -9,7 +9,7 @@ insert into teams (id, name, "group") values ('FWC', 'FIFA World Cup', 'FWC') on
 -- Grupo A
 insert into teams (id, name, "group") values
   ('MEX', 'México',            'A'),
-  ('ZAF', 'África do Sul',     'A'),
+  ('RSA', 'África do Sul',     'A'),
   ('KOR', 'Coreia do Sul',     'A'),
   ('CZE', 'República Tcheca',  'A')
 on conflict do nothing;
@@ -1260,26 +1260,26 @@ insert into stickers (id, team_id, number, player_name, is_special) values
   ('UZB-20'    , 'UZB', 20, 'Abbosbek Fayzullaev', false)
 on conflict do nothing;
 
--- ZAF - África do Sul
+-- RSA - África do Sul
 insert into stickers (id, team_id, number, player_name, is_special) values
-  ('ZAF-1'     , 'ZAF',  1, 'Escudo África do Sul', true),
-  ('ZAF-2'     , 'ZAF',  2, 'Ronwen Williams', false),
-  ('ZAF-3'     , 'ZAF',  3, 'Sipho Chaine', false),
-  ('ZAF-4'     , 'ZAF',  4, 'Aubrey Modiba', false),
-  ('ZAF-5'     , 'ZAF',  5, 'Samukele Kabini', false),
-  ('ZAF-6'     , 'ZAF',  6, 'Mbekezeli Mbokazi', false),
-  ('ZAF-7'     , 'ZAF',  7, 'Khulumani Ndamane', false),
-  ('ZAF-8'     , 'ZAF',  8, 'Siyabonga Ngezana', false),
-  ('ZAF-9'     , 'ZAF',  9, 'Khuliso Mudau', false),
-  ('ZAF-10'    , 'ZAF', 10, 'Nkosinathi Sibisi', false),
-  ('ZAF-11'    , 'ZAF', 11, 'Teboho Mokoena', false),
-  ('ZAF-12'    , 'ZAF', 12, 'Thalente Mbatha', false),
-  ('ZAF-13'    , 'ZAF', 13, 'Foto do Time', true),
-  ('ZAF-14'    , 'ZAF', 14, 'Bathuisi Aubaas', false),
-  ('ZAF-15'    , 'ZAF', 15, 'Yaya Sithole', false),
-  ('ZAF-16'    , 'ZAF', 16, 'Sipho Mbule', false),
-  ('ZAF-17'    , 'ZAF', 17, 'Lyle Foster', false),
-  ('ZAF-18'    , 'ZAF', 18, 'Ioraam Rayners', false),
-  ('ZAF-19'    , 'ZAF', 19, 'Mohau Nkota', false),
-  ('ZAF-20'    , 'ZAF', 20, 'Oswin Appolis', false)
+  ('RSA-1'     , 'RSA',  1, 'Escudo África do Sul', true),
+  ('RSA-2'     , 'RSA',  2, 'Ronwen Williams', false),
+  ('RSA-3'     , 'RSA',  3, 'Sipho Chaine', false),
+  ('RSA-4'     , 'RSA',  4, 'Aubrey Modiba', false),
+  ('RSA-5'     , 'RSA',  5, 'Samukele Kabini', false),
+  ('RSA-6'     , 'RSA',  6, 'Mbekezeli Mbokazi', false),
+  ('RSA-7'     , 'RSA',  7, 'Khulumani Ndamane', false),
+  ('RSA-8'     , 'RSA',  8, 'Siyabonga Ngezana', false),
+  ('RSA-9'     , 'RSA',  9, 'Khuliso Mudau', false),
+  ('RSA-10'    , 'RSA', 10, 'Nkosinathi Sibisi', false),
+  ('RSA-11'    , 'RSA', 11, 'Teboho Mokoena', false),
+  ('RSA-12'    , 'RSA', 12, 'Thalente Mbatha', false),
+  ('RSA-13'    , 'RSA', 13, 'Foto do Time', true),
+  ('RSA-14'    , 'RSA', 14, 'Bathuisi Aubaas', false),
+  ('RSA-15'    , 'RSA', 15, 'Yaya Sithole', false),
+  ('RSA-16'    , 'RSA', 16, 'Sipho Mbule', false),
+  ('RSA-17'    , 'RSA', 17, 'Lyle Foster', false),
+  ('RSA-18'    , 'RSA', 18, 'Ioraam Rayners', false),
+  ('RSA-19'    , 'RSA', 19, 'Mohau Nkota', false),
+  ('RSA-20'    , 'RSA', 20, 'Oswin Appolis', false)
 on conflict do nothing;

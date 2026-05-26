@@ -8,7 +8,7 @@ import StickerModal from '../components/StickerModal'
 import type { StickerWithStatus, StickerFilter, Team } from '../lib/types'
 
 const FLAG_EMOJI: Record<string, string> = {
-  MEX: '🇲🇽', ZAF: '🇿🇦', KOR: '🇰🇷', CZE: '🇨🇿',
+  MEX: '🇲🇽', RSA: '🇿🇦', KOR: '🇰🇷', CZE: '🇨🇿',
   CAN: '🇨🇦', BIH: '🇧🇦', QAT: '🇶🇦', SUI: '🇨🇭',
   BRA: '🇧🇷', MAR: '🇲🇦', HAI: '🇭🇹', SCO: '🏴󠁧󠁢󠁳󠁣󠁴󠁿',
   USA: '🇺🇸', PAR: '🇵🇾', AUS: '🇦🇺', TUR: '🇹🇷',

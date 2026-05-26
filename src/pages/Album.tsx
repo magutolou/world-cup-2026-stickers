@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../App'
+import { sortTeams } from '../lib/teamOrder'
 import HistoryDrawer from '../components/HistoryDrawer'
 import type { Team } from '../lib/types'
 
@@ -23,7 +24,7 @@ const FLAG_EMOJI: Record<string, string> = {
 }
 
 const ISO_CODE: Record<string, string> = {
-  MEX: 'mx', ZAF: 'za', KOR: 'kr', CZE: 'cz',
+  MEX: 'mx', RSA: 'za', KOR: 'kr', CZE: 'cz',
   CAN: 'ca', BIH: 'ba', QAT: 'qa', SUI: 'ch',
   BRA: 'br', MAR: 'ma', HAI: 'ht', SCO: 'gb-sct',
   USA: 'us', PAR: 'py', AUS: 'au', TUR: 'tr',
@@ -167,7 +168,7 @@ export default function Album() {
   const grouped = useMemo(() => {
     return GROUP_ORDER.reduce<Record<string, TeamWithProgress[]>>((acc, g) => {
       const list = displayTeams.filter((t) => t.group === g)
-      if (list.length) acc[g] = list
+      if (list.length) acc[g] = sortTeams(list.map((t) => t.id)).map((id) => list.find((t) => t.id === id)!)
       return acc
     }, {})
   }, [displayTeams])

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../App'
 import { calcExtras } from '../lib/extras'
 import { insertHistory } from '../lib/history'
+import { sortTeams } from '../lib/teamOrder'
 import HistoryDrawer from '../components/HistoryDrawer'
 
 type Tab = 'missing' | 'duplicates' | 'add'
@@ -24,7 +25,7 @@ interface CsRow {
 const GROUP_ORDER = ['FWC', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L']
 
 const ISO_CODE: Record<string, string> = {
-  MEX: 'mx', ZAF: 'za', KOR: 'kr', CZE: 'cz',
+  MEX: 'mx', RSA: 'za', KOR: 'kr', CZE: 'cz',
   CAN: 'ca', BIH: 'ba', QAT: 'qa', SUI: 'ch',
   BRA: 'br', MAR: 'ma', HAI: 'ht', SCO: 'gb-sct',
   USA: 'us', PAR: 'py', AUS: 'au', TUR: 'tr',
@@ -125,6 +126,7 @@ export default function Checklist() {
           if (!byGroup[t.group]) byGroup[t.group] = []
           byGroup[t.group].push(t.id)
         }
+        for (const g of Object.keys(byGroup)) byGroup[g] = sortTeams(byGroup[g])
         setTeamsByGroup(byGroup)
       }
 
@@ -173,7 +175,8 @@ export default function Checklist() {
     return allStickers.filter((s) => {
       const cs = csMap.get(s.id)
       if (!cs) return false
-      return auth?.role === 'owner' ? cs.quantity_me > 1 : cs.quantity_brother > 1
+      const { extrasMe, extrasBro } = calcExtras(cs.quantity_me, cs.quantity_brother)
+      return auth?.role === 'owner' ? extrasMe > 0 : extrasBro > 0
     })
   }, [allStickers, csMap, tab, auth])
 
@@ -568,9 +571,8 @@ export default function Checklist() {
                                 const extras = (() => {
                                   const cs = csMap.get(s.id)
                                   if (tab === 'duplicates') {
-                                    return auth?.role === 'owner'
-                                      ? Math.max(0, (cs?.quantity_me ?? 0) - 1)
-                                      : Math.max(0, (cs?.quantity_brother ?? 0) - 1)
+                                    const { extrasMe, extrasBro } = calcExtras(cs?.quantity_me ?? 0, cs?.quantity_brother ?? 0)
+                                    return auth?.role === 'owner' ? extrasMe : extrasBro
                                   }
                                   if (tab === 'add') {
                                     const { extrasMe, extrasBro } = calcExtras(cs?.quantity_me ?? 0, cs?.quantity_brother ?? 0)
