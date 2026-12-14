@@ -2,7 +2,9 @@
 
 App de celular para duas pessoas completarem juntas o mesmo álbum de figurinhas da Copa do Mundo 2026, mesmo morando em cidades diferentes.
 
-Fiz para usar com meu irmão. Usamos durante a Copa inteira e completamos o álbum em julho de 2026. O projeto está encerrado e o banco de dados está pausado, por isso não há demonstração no ar.
+Fiz para usar com meu irmão. Usamos durante a Copa inteira e completamos o álbum em julho de 2026. O projeto está encerrado, mas continua no ar para quem quiser testar.
+
+**Testar:** [stickers-theta.vercel.app](https://stickers-theta.vercel.app). Toque em "Criar nova coleção" e entre no álbum. É uma demonstração, então não guarde nela nada que você não possa perder.
 
 ## O que ele faz
 
