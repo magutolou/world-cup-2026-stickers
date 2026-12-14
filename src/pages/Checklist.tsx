@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../App'
+import { personLabel } from '../lib/names'
 import { calcExtras } from '../lib/extras'
 import { insertHistory } from '../lib/history'
 import { sortTeams } from '../lib/teamOrder'
@@ -86,7 +87,6 @@ export default function Checklist() {
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const profileName = auth?.role === 'owner' ? 'Maguto' : 'Gabriel'
 
   useEffect(() => {
     if (!auth) return
@@ -302,7 +302,7 @@ export default function Checklist() {
 
     setCsMap((prev) => new Map(prev).set(entry.sticker_code, { sticker_id: entry.sticker_code, quantity_me: qMe, quantity_brother: qBro }))
 
-    const actorName = entry.actor === 'me' ? 'Maguto' : 'Gabriel'
+    const actorName = personLabel(entry.actor, auth.role).name
     const actionText = entry.action === 'added' ? 'adicionou' : 'removeu'
     setUndoing(false)
     showToast(`Desfeito: ${actorName} ${actionText} ${entry.sticker_code}`)
@@ -340,7 +340,7 @@ export default function Checklist() {
         actor: auth?.role === 'owner' ? 'me' : 'brother',
       })
       dismissChip(s.id)
-      showToast(`${s.id} registrada para ${profileName}`)
+      showToast(`${s.id} registrada para você`)
     } else if (tab === 'add') {
       const qMe = (cs?.quantity_me ?? 0) + (auth?.role === 'owner' ? 1 : 0)
       const qBro = (cs?.quantity_brother ?? 0) + (auth?.role === 'partner' ? 1 : 0)
@@ -434,7 +434,7 @@ export default function Checklist() {
                 </svg>
               </button>
               <span className="bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap">
-                EU — {profileName}
+                Sua lista
               </span>
             </div>
           </div>
@@ -487,7 +487,7 @@ export default function Checklist() {
           <span className="text-xs text-gray-400 dark:text-[#666] bg-gray-100 dark:bg-[#2a2a2a] px-3 py-1 rounded-full">
             {tab === 'add'
               ? 'Repetidas do álbum completo'
-              : `Suas repetidas · ${profileName}`}
+              : 'Suas repetidas'}
           </span>
         </div>
       )}
@@ -615,8 +615,8 @@ export default function Checklist() {
                         )})}
                         <p className="text-xs text-gray-400 dark:text-[#555] mt-1">
                           {tab === 'add'
-                            ? `Toque para adicionar +1 para ${profileName}`
-                            : `Registrado como ${profileName} automaticamente`}
+                            ? 'Toque para adicionar +1 para você'
+                            : 'Registrado como seu automaticamente'}
                         </p>
                       </div>
                     )}

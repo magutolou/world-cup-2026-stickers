@@ -96,10 +96,10 @@ export default function Welcome() {
           <div className="space-y-4">
             <h2 className="font-bold text-lg text-center">Coleção criada! 🎉</h2>
             <p className="text-sm text-gray-600 text-center">
-              Copie o link do seu irmão e envie para ele antes de entrar.
+              Copie o link do seu parceiro e envie antes de entrar.
             </p>
             <div className="bg-blue-50 rounded-xl p-3">
-              <p className="text-xs text-blue-600 font-semibold mb-1">Link do irmão:</p>
+              <p className="text-xs text-blue-600 font-semibold mb-1">Link do parceiro:</p>
               <p className="text-xs break-all text-gray-700">{links.partnerLink}</p>
               <button
                 onClick={handleCopy}

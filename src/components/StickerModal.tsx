@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../App'
+import { personLabel } from '../lib/names'
 import { insertHistory } from '../lib/history'
 import type { StickerWithStatus } from '../lib/types'
 
@@ -15,6 +16,8 @@ export default function StickerModal({ sticker, onClose, onUpdate }: Props) {
   const [qMe, setQMe] = useState(sticker.quantity_me ?? 0)
   const [qBro, setQBro] = useState(sticker.quantity_brother ?? 0)
   const [saving, setSaving] = useState(false)
+  const owner = personLabel('me', auth?.role)
+  const partner = personLabel('brother', auth?.role)
 
   async function save(newQMe: number, newQBro: number) {
     if (!auth) return
@@ -83,9 +86,9 @@ export default function StickerModal({ sticker, onClose, onUpdate }: Props) {
           <div className="flex items-center justify-between bg-orange-50 dark:bg-[#4a2800] rounded-xl p-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-orange-400 flex items-center justify-center text-white text-xs font-bold">
-                MAG
+                {owner.short}
               </div>
-              <span className="text-sm font-medium text-gray-800 dark:text-[#f0f0f0]">Maguto</span>
+              <span className="text-sm font-medium text-gray-800 dark:text-[#f0f0f0]">{owner.name}</span>
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -108,9 +111,9 @@ export default function StickerModal({ sticker, onClose, onUpdate }: Props) {
           <div className="flex items-center justify-between bg-blue-50 dark:bg-[#002a4a] rounded-xl p-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-blue-400 flex items-center justify-center text-white text-xs font-bold">
-                GAB
+                {partner.short}
               </div>
-              <span className="text-sm font-medium text-gray-800 dark:text-[#f0f0f0]">Gabriel</span>
+              <span className="text-sm font-medium text-gray-800 dark:text-[#f0f0f0]">{partner.name}</span>
             </div>
             <div className="flex items-center gap-3">
               <button

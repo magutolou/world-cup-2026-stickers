@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../App'
+import { personLabel } from '../lib/names'
 import { calcExtras } from '../lib/extras'
 import HistoryDrawer from '../components/HistoryDrawer'
 
@@ -62,12 +63,12 @@ export default function Home() {
           </div>
           <div className="flex gap-2">
             <div className="flex flex-col items-center">
-              <div className="w-10 h-10 rounded-full bg-orange-400 flex items-center justify-center text-white font-bold text-sm">MAG</div>
-              <span className="text-green-300 text-xs mt-0.5">Maguto</span>
+              <div className="w-10 h-10 rounded-full bg-orange-400 flex items-center justify-center text-white font-bold text-sm">{personLabel('me', auth?.role).short}</div>
+              <span className="text-green-300 text-xs mt-0.5">{personLabel('me', auth?.role).name}</span>
             </div>
             <div className="flex flex-col items-center">
-              <div className="w-10 h-10 rounded-full bg-blue-400 flex items-center justify-center text-white font-bold text-sm">GAB</div>
-              <span className="text-green-300 text-xs mt-0.5">Gabriel</span>
+              <div className="w-10 h-10 rounded-full bg-blue-400 flex items-center justify-center text-white font-bold text-sm">{personLabel('brother', auth?.role).short}</div>
+              <span className="text-green-300 text-xs mt-0.5">{personLabel('brother', auth?.role).name}</span>
             </div>
           </div>
         </div>

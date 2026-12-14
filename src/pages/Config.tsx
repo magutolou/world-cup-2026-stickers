@@ -24,8 +24,6 @@ export default function Config() {
 
   if (!auth) return null
 
-  const partnerName = auth.role === 'owner' ? 'Gabriel' : 'Maguto'
-  const myName = auth.role === 'owner' ? 'Maguto' : 'Gabriel'
   const myLink = `${window.location.origin}/?token=${auth.token}`
 
   async function copyLink(text: string, which: 'mine' | 'partner') {
@@ -67,9 +65,9 @@ export default function Config() {
           <div className="bg-white dark:bg-[#1e1e1e] border border-gray-200 dark:border-[#333] rounded-xl p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-1">
               <div className="w-8 h-8 rounded-full bg-orange-400 flex items-center justify-center text-white text-xs font-bold">
-                EU
+                VC
               </div>
-              <span className="font-semibold text-gray-800 dark:text-[#f0f0f0]">Você ({myName})</span>
+              <span className="font-semibold text-gray-800 dark:text-[#f0f0f0]">Você</span>
             </div>
             <p className="text-xs text-gray-500 dark:text-[#aaa] break-all mb-3">{myLink}</p>
             <button
@@ -82,13 +80,13 @@ export default function Config() {
         </div>
 
         <div>
-          <p className="text-xs font-bold text-gray-500 dark:text-[#aaa] uppercase tracking-wide mb-2">Link do {partnerName}</p>
+          <p className="text-xs font-bold text-gray-500 dark:text-[#aaa] uppercase tracking-wide mb-2">Link do parceiro</p>
           <div className="bg-blue-50 dark:bg-[#001a2e] border border-blue-200 dark:border-[#003a6e] rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-8 h-8 rounded-full bg-blue-400 flex items-center justify-center text-white text-xs font-bold">
-                {partnerName.slice(0, 2).toUpperCase()}
+                PAR
               </div>
-              <span className="font-semibold text-gray-800 dark:text-[#f0f0f0]">{partnerName}</span>
+              <span className="font-semibold text-gray-800 dark:text-[#f0f0f0]">Parceiro</span>
             </div>
             {partnerLink ? (
               <>
@@ -97,7 +95,7 @@ export default function Config() {
                   onClick={() => copyLink(partnerLink, 'partner')}
                   className="w-full bg-blue-600 text-white py-2 rounded-lg text-sm font-semibold"
                 >
-                  {copied === 'partner' ? '✅ Copiado!' : `📋 Copiar link do ${partnerName}`}
+                  {copied === 'partner' ? '✅ Copiado!' : '📋 Copiar link do parceiro'}
                 </button>
               </>
             ) : (

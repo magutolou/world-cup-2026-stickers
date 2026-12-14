@@ -62,5 +62,4 @@ supabase/
 ## Limitações
 
 - Foi feito para duas pessoas de confiança. As políticas do banco não isolam uma coleção da outra, então quem tiver a chave pública do projeto consegue ler e alterar os dados. Para abrir a mais gente, o primeiro passo seria autenticação e regras de acesso por coleção.
-- Os nomes dos dois usuários estão fixos no código.
 - A leitura pela câmera depende muito da luz e ainda mostra um painel de depuração.

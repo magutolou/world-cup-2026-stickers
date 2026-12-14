@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../App'
+import { personLabel } from '../lib/names'
 import type { StickerHistory } from '../lib/types'
 
 function timeAgo(dateStr: string): string {
@@ -131,7 +132,7 @@ export default function HistoryDrawer({ open, onClose }: Props) {
           ) : (
             <ul className="divide-y divide-gray-100 dark:divide-[#2a2a2a] pb-6">
               {entries.map((e) => {
-                const actorName = e.actor === 'me' ? 'Maguto' : 'Gabriel'
+                const person = personLabel(e.actor, auth?.role)
                 const actionText = e.action === 'added' ? 'adicionou' : 'removeu'
                 const isPending = pendingId === e.id
                 return (
@@ -146,11 +147,11 @@ export default function HistoryDrawer({ open, onClose }: Props) {
                         e.actor === 'me' ? 'bg-orange-400' : 'bg-blue-400'
                       }`}
                     >
-                      {e.actor === 'me' ? 'MAG' : 'GAB'}
+                      {person.short}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-gray-800 dark:text-[#f0f0f0] leading-snug">
-                        <span className="font-semibold">{actorName}</span>{' '}
+                        <span className="font-semibold">{person.name}</span>{' '}
                         {actionText}{' '}
                         <span className="font-mono font-semibold">{e.sticker_code}</span>
                         {' · '}

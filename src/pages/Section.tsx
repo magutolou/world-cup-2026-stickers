@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../App'
+import { personLabel } from '../lib/names'
 import { calcExtras } from '../lib/extras'
 import StickerCard from '../components/StickerCard'
 import StickerModal from '../components/StickerModal'
@@ -26,8 +27,8 @@ const FLAG_EMOJI: Record<string, string> = {
 type FilterOption = { key: StickerFilter; label: string }
 const FILTERS: FilterOption[] = [
   { key: 'all', label: 'Todas' },
-  { key: 'mine', label: 'Maguto' },
-  { key: 'brother', label: 'Gabriel' },
+  { key: 'mine', label: '' },
+  { key: 'brother', label: '' },
   { key: 'duplicates', label: 'Repetidas' },
 ]
 
@@ -137,7 +138,7 @@ export default function Section() {
                 : 'bg-gray-100 dark:bg-[#2a2a2a] text-gray-600 dark:text-[#aaa]'
             }`}
           >
-            {f.label}
+            {f.key === 'mine' ? personLabel('me', auth?.role).name : f.key === 'brother' ? personLabel('brother', auth?.role).name : f.label}
           </button>
         ))}
       </div>
